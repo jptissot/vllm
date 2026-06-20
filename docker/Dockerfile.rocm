@@ -108,7 +108,7 @@ WORKDIR ${COMMON_WORKDIR}
 # -----------------------
 # vLLM fetch stages
 FROM base AS fetch_vllm_0
-ONBUILD COPY ./ vllm/
+COPY ./ vllm/
 FROM base AS fetch_vllm_1
 ARG VLLM_REPO="https://github.com/vllm-project/vllm.git"
 ARG VLLM_BRANCH="main"
@@ -185,8 +185,7 @@ COPY vllm/__init__.py vllm/__init__.py
 ENV VLLM_TARGET_DEVICE=rocm
 ENV SETUPTOOLS_SCM_PRETEND_VERSION="0.0.0+rocm.csrc.build"
 
-RUN --mount=type=bind,source=pyproject.toml,target=${COMMON_WORKDIR}/vllm/pyproject.toml \
-    --mount=type=cache,id=vllm-rocm-ccache,target=/root/.cache/ccache \
+RUN --mount=type=cache,id=vllm-rocm-ccache,target=/root/.cache/ccache \
     export CCACHE_BASEDIR="$PWD" \
     && echo "=== ccache stats before ROCm native build ===" \
     && (ccache --show-stats || true) \

@@ -370,9 +370,13 @@ class AiterFp8BlockScaledMMKernel(Fp8BlockScaledMMLinearKernel):
         super().__init__(config)
         n, k = config.weight_shape
 
-        self.use_triton = (
-            not current_platform.is_fp8_fnuz()
-            and rocm_aiter_ops.is_triton_gemm_w8a8_tuned(n, k)
+        # The CK `gemm_a8w8_blockscale` kernel is XDL/MFMA (CDNA-only). On
+        # RDNA4 (gfx12) it has no hardware backing and segfaults, so Triton is
+        # the only valid path there regardless of the tuned-shape table.
+        from vllm.platforms.rocm import on_gfx12x
+
+        self.use_triton = not current_platform.is_fp8_fnuz() and (
+            on_gfx12x() or rocm_aiter_ops.is_triton_gemm_w8a8_tuned(n, k)
         )
 
     @classmethod

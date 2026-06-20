@@ -18,6 +18,13 @@ if HAS_TRITON:
 logger = init_logger(__name__)
 
 
+def _on_gfx12x() -> bool:
+    """Lazy ROCm arch check; importing rocm at module load may init CUDA."""
+    from vllm.platforms.rocm import on_gfx12x
+
+    return on_gfx12x()
+
+
 def flashinfer_sampler_supported() -> bool:
     """Decide whether FlashInfer's top-p/top-k sampler can be used.
 
@@ -110,6 +117,7 @@ class TopKTopPSampler(nn.Module):
         elif (
             logprobs_mode not in ("processed_logits", "processed_logprobs")
             and rocm_aiter_ops.is_enabled()
+            and not _on_gfx12x()
         ):
             self.aiter_ops = None
             self._aiter_ops_import_failed = False
